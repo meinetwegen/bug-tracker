@@ -7,7 +7,6 @@ const PORT = process.env.PORT || 3000;
 const server = http.createServer(async (req, res) => {
   const start = Date.now();
 
-  // Log every request when the response is finished
   res.on('finish', () => {
     logRequest(req, res, Date.now() - start);
   });
@@ -15,7 +14,6 @@ const server = http.createServer(async (req, res) => {
   try {
     await handleRequest(req, res);
   } catch (error) {
-    // Details only in the terminal, never to the client
     console.error('Unexpected error:', error);
     if (!res.headersSent) {
       res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
