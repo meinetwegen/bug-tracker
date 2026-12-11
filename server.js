@@ -2,11 +2,8 @@ import http from 'node:http';
 import { handleRequest } from './modules/router.js';
 import { logRequest } from './modules/logger.js';
 
-const PORT = process.env.PORT || 3000;
-
 const server = http.createServer(async (req, res) => {
   const start = Date.now();
-
   res.on('finish', () => {
     logRequest(req, res, Date.now() - start);
   });
@@ -22,6 +19,6 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, () => {
-  console.log(`Server running at http://localhost:${PORT}`);
+server.listen(3000, () => {
+  console.log('Server started on port 3000');
 });
