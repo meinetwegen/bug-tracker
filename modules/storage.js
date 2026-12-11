@@ -37,8 +37,13 @@ async function writeData(data) {
   await writeFile(DATA_FILE, JSON.stringify(data, null, 2), 'utf-8');
 }
 
-export async function getAll() {
-  return readData();
+export async function getAll(filters = {}) {
+  const bugs = await readData();
+  return bugs.filter((bug) =>
+    Object.entries(filters).every(
+      ([field, value]) => String(bug[field]).toLowerCase() === String(value).toLowerCase()
+    )
+  );
 }
 
 export async function getById(id) {

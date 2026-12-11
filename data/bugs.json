@@ -141,5 +141,16 @@
       "frontend"
     ],
     "estimateHours": 2.5
+  },
+  {
+    "id": "522b51fb-6298-4bb2-a2e7-05aa530b7058",
+    "title": "Button overlaps text",
+    "severity": "low",
+    "status": "open",
+    "assignee": "Alex Kim",
+    "createdAt": "2026-12-11T09:42:09.569Z",
+    "resolved": false,
+    "tags": [],
+    "estimateHours": null
   }
 ]

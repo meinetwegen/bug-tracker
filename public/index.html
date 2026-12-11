@@ -4,9 +4,99 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Bug Tracker</title>
+  <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <h1>Bug Tracker</h1>
-  <p>Bugs will appear here.</p>
+  <header class="site-header">
+    <h1>Bug Tracker</h1>
+    <p class="subtitle">A mini issue tracker</p>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <h2>Report a new bug</h2>
+      <form id="bug-form" novalidate>
+        <div class="form-grid">
+          <label class="field field-wide">
+            <span>Title</span>
+            <input type="text" name="title" placeholder="Short description of the problem" required>
+          </label>
+
+          <label class="field">
+            <span>Severity</span>
+            <select name="severity" required>
+              <option value="low">Low</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+              <option value="critical">Critical</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Status</span>
+            <select name="status" required>
+              <option value="open" selected>Open</option>
+              <option value="in-progress">In progress</option>
+              <option value="resolved">Resolved</option>
+              <option value="closed">Closed</option>
+            </select>
+          </label>
+
+          <label class="field">
+            <span>Assignee</span>
+            <input type="text" name="assignee" placeholder="Full name" required>
+          </label>
+
+          <label class="field">
+            <span>Estimate (hours)</span>
+            <input type="number" name="estimateHours" min="0" step="0.5" placeholder="optional">
+          </label>
+
+          <label class="field field-wide">
+            <span>Tags (comma separated)</span>
+            <input type="text" name="tags" placeholder="e.g. frontend, auth">
+          </label>
+        </div>
+
+        <div id="form-error" class="message error" role="alert" hidden></div>
+        <div id="form-success" class="message success" role="status" hidden></div>
+
+        <button type="submit" class="btn">Add bug</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="list-header">
+        <h2>All bugs <span id="count" class="count"></span></h2>
+        <div class="filters">
+          <label>
+            <span>Status</span>
+            <select id="filter-status">
+              <option value="">All</option>
+              <option value="open">Open</option>
+              <option value="in-progress">In progress</option>
+              <option value="resolved">Resolved</option>
+              <option value="closed">Closed</option>
+            </select>
+          </label>
+          <label>
+            <span>Severity</span>
+            <select id="filter-severity">
+              <option value="">All</option>
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+              <option value="critical">Critical</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div id="list-error" class="message error" role="alert" hidden></div>
+      <div id="bug-list" class="bug-list" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
 </body>
 </html>
