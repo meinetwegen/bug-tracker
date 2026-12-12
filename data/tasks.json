@@ -1,0 +1,130 @@
+[
+  {
+    "id": "be037dfa-9b2e-4fdc-95a1-fa0c895507bd",
+    "title": "Prepare for Calculus midterm",
+    "subject": "Calculus",
+    "deadline": "2026-12-15",
+    "priority": "high",
+    "done": false,
+    "tags": [
+      "exam",
+      "limits",
+      "integrals"
+    ],
+    "estimateHours": 8
+  },
+  {
+    "id": "3ee092a1-2cee-4cc3-bd3f-f1d307800fd0",
+    "title": "Submit Web Technologies Assignment 1",
+    "subject": "Web Technologies",
+    "deadline": "2026-12-12",
+    "priority": "high",
+    "done": false,
+    "tags": [
+      "assignment",
+      "node"
+    ],
+    "estimateHours": 6
+  },
+  {
+    "id": "d19787cb-50cc-41ef-8cb6-892a2e49863e",
+    "title": "Read chapter 7 of Operating Systems",
+    "subject": "Operating Systems",
+    "deadline": "2026-12-10",
+    "priority": "medium",
+    "done": false,
+    "tags": [
+      "reading"
+    ],
+    "estimateHours": 3
+  },
+  {
+    "id": "1e721bcf-ae36-4f66-aaa6-dc8e1a5bed6b",
+    "title": "Lab report: sorting algorithms",
+    "subject": "Algorithms",
+    "deadline": "2026-12-14",
+    "priority": "medium",
+    "done": true,
+    "tags": [
+      "lab",
+      "report"
+    ],
+    "estimateHours": 4
+  },
+  {
+    "id": "90885805-da87-49ad-9fff-b1a52d4ca165",
+    "title": "English essay: technology and society",
+    "subject": "English",
+    "deadline": "2026-12-20",
+    "priority": "low",
+    "done": false,
+    "tags": [
+      "essay",
+      "writing"
+    ],
+    "estimateHours": 5
+  },
+  {
+    "id": "96e7b523-a189-4aa1-a4bc-a36a7b833eb1",
+    "title": "Database design: ER diagram for library",
+    "subject": "Databases",
+    "deadline": "2026-12-16",
+    "priority": "high",
+    "done": true,
+    "tags": [
+      "homework",
+      "sql"
+    ],
+    "estimateHours": 3.5
+  },
+  {
+    "id": "e90ea777-4f25-4ddb-a638-a7ab8f7a6c8d",
+    "title": "Physics problem set 5",
+    "subject": "Physics",
+    "deadline": "2026-12-11",
+    "priority": "medium",
+    "done": true,
+    "tags": [
+      "homework"
+    ],
+    "estimateHours": 2
+  },
+  {
+    "id": "1b7f1573-78e0-4941-9d7d-8e904688b96e",
+    "title": "Revise discrete math proofs",
+    "subject": "Discrete Mathematics",
+    "deadline": "2026-12-22",
+    "priority": "medium",
+    "done": false,
+    "tags": [
+      "exam",
+      "proofs"
+    ],
+    "estimateHours": 6
+  },
+  {
+    "id": "ccea9d61-2b51-4445-a72e-59d38c4261a4",
+    "title": "Group project: presentation slides",
+    "subject": "Software Engineering",
+    "deadline": "2026-12-19",
+    "priority": "high",
+    "done": false,
+    "tags": [
+      "project",
+      "team"
+    ],
+    "estimateHours": 4
+  },
+  {
+    "id": "14ae8b27-4480-4d62-be4e-3e4a0cb7ef0f",
+    "title": "Practice IELTS listening test",
+    "subject": "English",
+    "deadline": "2026-12-28",
+    "priority": "low",
+    "done": false,
+    "tags": [
+      "ielts"
+    ],
+    "estimateHours": 2
+  }
+]

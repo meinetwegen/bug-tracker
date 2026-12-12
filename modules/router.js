@@ -1,12 +1,12 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { getAll, getById, create } from './storage.js';
-import { validateBug } from './validator.js';
+import { getAll, getById, create, update } from './storage.js';
+import { validateTask } from './validator.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
-const MAX_BODY_SIZE = 1024 * 1024; // 1 MB
+const MAX_BODY_SIZE = 1024 * 1024;
 
 const STATIC_FILES = {
   '/': { file: 'index.html', type: 'text/html; charset=utf-8' },
@@ -14,7 +14,7 @@ const STATIC_FILES = {
   '/app.js': { file: 'app.js', type: 'text/javascript; charset=utf-8' },
 };
 
-const FILTER_FIELDS = ['status', 'severity'];
+const FILTER_FIELDS = ['priority', 'done', 'subject'];
 
 function sendJson(res, status, data, extraHeaders = {}) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', ...extraHeaders });
@@ -33,7 +33,7 @@ function sendMethodNotAllowed(res, allowed) {
 
 function sendHtmlNotFound(res) {
   res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8' });
-  res.end('<!DOCTYPE html><html><head><title>Not Found</title></head><body><h1>404 Not Found</h1><p><a href="/">Back to Bug Tracker</a></p></body></html>');
+  res.end('<!DOCTYPE html><html><head><title>Not Found</title></head><body><h1>404 Not Found</h1><p><a href="/">Back to Study Planner</a></p></body></html>');
 }
 
 async function readBody(req) {
@@ -57,7 +57,7 @@ async function serveStatic(res, route) {
   res.end(content);
 }
 
-async function listBugs(res, searchParams) {
+async function listTasks(res, searchParams) {
   const filters = {};
   for (const field of FILTER_FIELDS) {
     const value = searchParams.get(field);
@@ -66,15 +66,15 @@ async function listBugs(res, searchParams) {
   sendJson(res, 200, await getAll(filters));
 }
 
-async function getBug(res, id) {
-  const bug = await getById(id);
-  if (!bug) {
-    return sendError(res, 404, `Bug with id ${id} not found`);
+async function getTask(res, id) {
+  const task = await getById(id);
+  if (!task) {
+    return sendError(res, 404, `Task with id ${id} not found`);
   }
-  sendJson(res, 200, bug);
+  sendJson(res, 200, task);
 }
 
-async function createBug(req, res) {
+async function changeTaskDone(req, res, id) {
   let raw;
   try {
     raw = await readBody(req);
@@ -90,29 +90,58 @@ async function createBug(req, res) {
     return sendError(res, 400, 'Request body is not valid JSON');
   }
 
-  const { errors, value } = validateBug(body);
+  if (body === null || typeof body !== 'object' || typeof body.done !== 'boolean') {
+    return sendError(res, 400, 'Validation failed: "done" is required and must be a boolean (true or false)');
+  }
+
+  const task = await update(id, { done: body.done });
+  if (!task) {
+    return sendError(res, 404, `Task with id ${id} not found`);
+  }
+  sendJson(res, 200, task);
+}
+
+async function createTask(req, res) {
+  let raw;
+  try {
+    raw = await readBody(req);
+  } catch (error) {
+    if (error.statusCode === 413) return sendError(res, 413, error.message);
+    throw error;
+  }
+
+  let body;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    return sendError(res, 400, 'Request body is not valid JSON');
+  }
+
+  const { errors, value } = validateTask(body);
   if (errors) {
     return sendError(res, 400, `Validation failed: ${errors.join('; ')}`);
   }
 
-  const bug = await create(value);
-  sendJson(res, 201, bug, { Location: `/api/bugs/${bug.id}` });
+  const task = await create(value);
+  sendJson(res, 201, task, { Location: `/api/tasks/${task.id}` });
 }
 
 export async function handleRequest(req, res) {
   const { pathname, searchParams } = new URL(req.url, 'http://localhost');
   const method = req.method;
 
-  if (pathname === '/api/bugs') {
-    if (method === 'GET') return listBugs(res, searchParams);
-    if (method === 'POST') return createBug(req, res);
+  if (pathname === '/api/tasks') {
+    if (method === 'GET') return listTasks(res, searchParams);
+    if (method === 'POST') return createTask(req, res);
     return sendMethodNotAllowed(res, ['GET', 'POST']);
   }
 
-  const idMatch = pathname.match(/^\/api\/bugs\/([^/]+)$/);
+  const idMatch = pathname.match(/^\/api\/tasks\/([^/]+)$/);
   if (idMatch) {
-    if (method === 'GET') return getBug(res, decodeURIComponent(idMatch[1]));
-    return sendMethodNotAllowed(res, ['GET']);
+    const id = decodeURIComponent(idMatch[1]);
+    if (method === 'GET') return getTask(res, id);
+    if (method === 'PATCH') return changeTaskDone(req, res, id);
+    return sendMethodNotAllowed(res, ['GET', 'PATCH']);
   }
 
   if (pathname === '/api' || pathname.startsWith('/api/')) {

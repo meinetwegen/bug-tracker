@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.join(__dirname, '..', 'data');
-const DATA_FILE = path.join(DATA_DIR, 'bugs.json');
+const DATA_FILE = path.join(DATA_DIR, 'tasks.json');
 
 async function readData() {
   let raw;
@@ -38,23 +38,32 @@ async function writeData(data) {
 }
 
 export async function getAll(filters = {}) {
-  const bugs = await readData();
-  return bugs.filter((bug) =>
+  const tasks = await readData();
+  return tasks.filter((task) =>
     Object.entries(filters).every(
-      ([field, value]) => String(bug[field]).toLowerCase() === String(value).toLowerCase()
+      ([field, value]) => String(task[field]).toLowerCase() === String(value).toLowerCase()
     )
   );
 }
 
 export async function getById(id) {
-  const bugs = await readData();
-  return bugs.find((bug) => bug.id === id) ?? null;
+  const tasks = await readData();
+  return tasks.find((task) => task.id === id) ?? null;
 }
 
 export async function create(data) {
-  const bugs = await readData();
-  const bug = { id: randomUUID(), ...data };
-  bugs.push(bug);
-  await writeData(bugs);
-  return bug;
+  const tasks = await readData();
+  const task = { id: randomUUID(), ...data };
+  tasks.push(task);
+  await writeData(tasks);
+  return task;
+}
+
+export async function update(id, changes) {
+  const tasks = await readData();
+  const index = tasks.findIndex((task) => task.id === id);
+  if (index === -1) return null;
+  tasks[index] = { ...tasks[index], ...changes };
+  await writeData(tasks);
+  return tasks[index];
 }

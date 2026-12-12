@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getAll, getById, create } from './modules/storage.js';
 
-const DATA_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'data', 'bugs.json');
+const DATA_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'data', 'tasks.json');
 const backup = await readFile(DATA_FILE, 'utf-8');
 
 try {
@@ -16,16 +16,15 @@ try {
   console.log('getById("nope") ->', await getById('nope'));
 
   const created = await create({
-    title: 'Demo bug from demo-storage.js',
-    severity: 'low',
-    status: 'open',
-    assignee: 'Demo User',
-    createdAt: new Date().toISOString(),
-    resolved: false,
+    title: 'Demo task from demo-storage.js',
+    subject: 'Demo',
+    deadline: '2026-12-31',
+    priority: 'low',
+    done: false,
   });
   console.log(`create()   -> new id ${created.id}`);
   console.log(`getAll()   -> ${(await getAll()).length} records after create`);
 } finally {
   await writeFile(DATA_FILE, backup, 'utf-8');
-  console.log('data/bugs.json restored');
+  console.log('data/tasks.json restored');
 }

@@ -1,21 +1,15 @@
-const form = document.getElementById('bug-form');
-const formError = document.getElementById('form-error');
-const formSuccess = document.getElementById('form-success');
-const listError = document.getElementById('list-error');
-const bugList = document.getElementById('bug-list');
+const board = document.getElementById('board');
 const countEl = document.getElementById('count');
-const filterStatus = document.getElementById('filter-status');
-const filterSeverity = document.getElementById('filter-severity');
+const listError = document.getElementById('list-error');
+const filterPriority = document.getElementById('filter-priority');
+const filterDone = document.getElementById('filter-done');
+const createDialog = document.getElementById('create-dialog');
+const form = document.getElementById('task-form');
+const formError = document.getElementById('form-error');
+const toast = document.getElementById('toast');
 
-function show(el, text) {
-  el.textContent = text;
-  el.hidden = false;
-}
-
-function hide(el) {
-  el.hidden = true;
-  el.textContent = '';
-}
+const PRIORITY_ICONS = { high: '▲', medium: '◆', low: '▼' };
+let toastTimer;
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -24,85 +18,162 @@ function el(tag, className, text) {
   return node;
 }
 
-function formatDate(iso) {
-  return new Date(iso).toLocaleDateString('en-GB', {
+function show(node, text) {
+  node.textContent = text;
+  node.hidden = false;
+}
+
+function hide(node) {
+  node.hidden = true;
+  node.textContent = '';
+}
+
+function showToast(text) {
+  toast.textContent = text;
+  toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toast.hidden = true;
+  }, 3000);
+}
+
+function todayString() {
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+function formatDate(day) {
+  return new Date(`${day}T00:00:00`).toLocaleDateString('en-GB', {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
   });
 }
 
-function renderBug(bug) {
-  const card = el('article', `bug sev-${bug.severity}${bug.resolved ? ' is-resolved' : ''}`);
-
-  const top = el('div', 'bug-top');
-  top.append(el('div', 'bug-title', bug.title));
-
-  const badges = el('div', 'badges');
-  badges.append(
-    el('span', `badge severity-${bug.severity}`, bug.severity),
-    el('span', `badge status-${bug.status}`, bug.status.replace('-', ' '))
-  );
-  top.append(badges);
-  card.append(top);
-
-  const hours = bug.estimateHours != null ? ` · ~${bug.estimateHours}h` : '';
-  card.append(
-    el('div', 'bug-meta', `Assignee: ${bug.assignee} · Created ${formatDate(bug.createdAt)}${hours}`)
-  );
-
-  if (bug.tags?.length) {
-    const tags = el('div', 'tags');
-    bug.tags.forEach((tag) => tags.append(el('span', 'tag', `#${tag}`)));
-    card.append(tags);
-  }
-  return card;
-}
-
-function renderList(bugs) {
-  bugList.replaceChildren();
-  countEl.textContent = `(${bugs.length})`;
-
-  if (bugs.length === 0) {
-    bugList.append(el('p', 'empty', 'No bugs match the selected filters.'));
-    return;
-  }
-  [...bugs]
-    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
-    .forEach((bug) => bugList.append(renderBug(bug)));
-}
-
-async function loadBugs() {
+async function setDone(task, done) {
   hide(listError);
-  const params = new URLSearchParams();
-  if (filterStatus.value) params.set('status', filterStatus.value);
-  if (filterSeverity.value) params.set('severity', filterSeverity.value);
-
-  const query = params.toString();
   try {
-    const response = await fetch(`/api/bugs${query ? `?${query}` : ''}`);
-    const data = await response.json();
+    const response = await fetch(`/api/tasks/${encodeURIComponent(task.id)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ done }),
+    });
+    const result = await response.json();
     if (!response.ok) {
-      show(listError, data.error || 'Failed to load bugs');
+      show(listError, result.error || 'Could not update the task');
       return;
     }
-    renderList(data);
+    showToast(done ? `"${result.title}" marked as done.` : `"${result.title}" moved back to To do.`);
+    await loadTasks();
   } catch {
     show(listError, 'Could not reach the server. Is it running?');
   }
 }
 
+function renderCard(task) {
+  const overdue = !task.done && task.deadline < todayString();
+  const card = el('article', `card prio-${task.priority}${task.done ? ' is-done' : ''}`);
+
+  card.append(el('div', 'card-title', task.title));
+
+  const labels = el('div', 'labels');
+  labels.append(el('span', 'lozenge lozenge-subject', task.subject));
+  (task.tags || []).forEach((tag) => labels.append(el('span', 'lozenge', tag)));
+  card.append(labels);
+
+  const foot = el('div', 'card-foot');
+  const left = el('div', 'card-left');
+  const icon = el('span', `prio-icon prio-icon-${task.priority}`, PRIORITY_ICONS[task.priority]);
+  icon.title = `Priority: ${task.priority}`;
+  left.append(icon, el('span', 'card-key', `SP-${task.id.slice(0, 4).toUpperCase()}`));
+  foot.append(left);
+
+  const right = el('div', 'card-right');
+  if (task.estimateHours != null) right.append(el('span', 'estimate', `${task.estimateHours}h`));
+  right.append(el('span', `due${overdue ? ' due-overdue' : ''}`, formatDate(task.deadline)));
+  foot.append(right);
+  card.append(foot);
+
+  const action = el('button', task.done ? 'card-action' : 'card-action card-action-done', task.done ? 'Return to work' : 'Mark as done');
+  action.type = 'button';
+  action.addEventListener('click', () => setDone(task, !task.done));
+  card.append(action);
+  return card;
+}
+
+function renderColumn(title, tasks) {
+  const column = el('section', 'column');
+  const head = el('div', 'column-head');
+  head.append(el('h2', 'column-title', title), el('span', 'column-count', String(tasks.length)));
+  column.append(head);
+
+  const body = el('div', 'column-body');
+  if (tasks.length === 0) {
+    body.append(el('p', 'empty', 'No tasks match the selected filters.'));
+  }
+  tasks.forEach((task) => body.append(renderCard(task)));
+  column.append(body);
+  return column;
+}
+
+function renderBoard(tasks) {
+  const byDeadline = (a, b) => a.deadline.localeCompare(b.deadline);
+  const todo = tasks.filter((task) => !task.done).sort(byDeadline);
+  const done = tasks.filter((task) => task.done).sort(byDeadline);
+
+  board.replaceChildren(renderColumn('To do', todo), renderColumn('Done', done));
+  countEl.textContent = `${tasks.length} ${tasks.length === 1 ? 'task' : 'tasks'}`;
+}
+
+async function loadTasks() {
+  hide(listError);
+  const params = new URLSearchParams();
+  if (filterPriority.value) params.set('priority', filterPriority.value);
+  if (filterDone.value) params.set('done', filterDone.value);
+
+  const query = params.toString();
+  try {
+    const response = await fetch(`/api/tasks${query ? `?${query}` : ''}`);
+    const data = await response.json();
+    if (!response.ok) {
+      show(listError, data.error || 'Failed to load tasks');
+      return;
+    }
+    renderBoard(data);
+  } catch {
+    show(listError, 'Could not reach the server. Is it running?');
+  }
+}
+
+function openCreate() {
+  hide(formError);
+  createDialog.showModal();
+  form.elements.title.focus();
+}
+
+function closeCreate() {
+  createDialog.close();
+  form.reset();
+  hide(formError);
+}
+
+document.getElementById('open-create').addEventListener('click', openCreate);
+createDialog.querySelectorAll('[data-close]').forEach((button) => {
+  button.addEventListener('click', closeCreate);
+});
+
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   hide(formError);
-  hide(formSuccess);
 
   const data = new FormData(form);
   const payload = {
     title: data.get('title'),
-    severity: data.get('severity'),
-    status: data.get('status'),
-    assignee: data.get('assignee'),
+    subject: data.get('subject'),
+    deadline: data.get('deadline'),
+    priority: data.get('priority'),
+    done: data.get('done') === 'on',
   };
 
   const estimate = data.get('estimateHours');
@@ -118,7 +189,7 @@ form.addEventListener('submit', async (event) => {
   button.disabled = true;
 
   try {
-    const response = await fetch('/api/bugs', {
+    const response = await fetch('/api/tasks', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -130,9 +201,9 @@ form.addEventListener('submit', async (event) => {
       return;
     }
 
-    show(formSuccess, `Bug "${result.title}" was added.`);
-    form.reset();
-    await loadBugs();
+    closeCreate();
+    showToast(`Task "${result.title}" was added.`);
+    await loadTasks();
   } catch {
     show(formError, 'Could not reach the server. Is it running?');
   } finally {
@@ -140,7 +211,7 @@ form.addEventListener('submit', async (event) => {
   }
 });
 
-filterStatus.addEventListener('change', loadBugs);
-filterSeverity.addEventListener('change', loadBugs);
+filterPriority.addEventListener('change', loadTasks);
+filterDone.addEventListener('change', loadTasks);
 
-loadBugs();
+loadTasks();

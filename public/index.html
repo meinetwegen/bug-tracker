@@ -3,99 +3,103 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Bug Tracker</title>
+  <title>Study Planner</title>
+  <meta name="theme-color" content="#14301f">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20viewBox%3D%270%200%2032%2032%27%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%3E%3Crect%20width%3D%2732%27%20height%3D%2732%27%20rx%3D%277%27%20fill%3D%27%2336b37e%27/%3E%3Cpath%20d%3D%27M6.5%209.5c3.200-1.300%206.500-1%209.500%201.300%203-2.300%206.300-2.600%209.500-1.300v13.500c-3.200-1.300-6.500-1-9.500%201.300-3-2.300-6.300-2.600-9.500-1.300z%27%20fill%3D%27%23fff%27/%3E%3Cpath%20d%3D%27M16%2010.800v13.500%27%20stroke%3D%27%2336b37e%27%20stroke-width%3D%271.500%27/%3E%3Cpath%20d%3D%27M19%2014.200l1.700%201.700%203-3.200%27%20fill%3D%27none%27%20stroke%3D%27%231f7a4d%27%20stroke-width%3D%271.600%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <header class="site-header">
-    <h1>Bug Tracker</h1>
-    <p class="subtitle">A mini issue tracker</p>
+  <header class="topbar">
+    <div class="brand">
+      <svg class='brand-logo' aria-hidden='true' viewBox='0 0 32 32' xmlns='http://www.w3.org/2000/svg'><rect width='32' height='32' rx='7' fill='#36b37e'/><path d='M6.5 9.5c3.200-1.300 6.500-1 9.500 1.300 3-2.300 6.300-2.600 9.500-1.300v13.500c-3.200-1.300-6.500-1-9.500 1.300-3-2.300-6.300-2.600-9.500-1.300z' fill='#fff'/><path d='M16 10.800v13.500' stroke='#36b37e' stroke-width='1.500'/><path d='M19 14.200l1.700 1.700 3-3.200' fill='none' stroke='#1f7a4d' stroke-width='1.600' stroke-linecap='round' stroke-linejoin='round'/></svg>
+      <span class="brand-name">Study Planner</span>
+    </div>
+    <button type="button" id="open-create" class="btn btn-primary">Create task</button>
   </header>
 
-  <main class="container">
-    <section class="card">
-      <h2>Report a new bug</h2>
-      <form id="bug-form" novalidate>
+  <main class="page">
+    <div class="page-head">
+      <div>
+        <h1>Board</h1>
+        <p class="page-sub"><span id="count">Loading…</span></p>
+      </div>
+
+      <div class="filters">
+        <label>
+          <span>Priority</span>
+          <select id="filter-priority">
+            <option value="">All</option>
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+          </select>
+        </label>
+        <label>
+          <span>Progress</span>
+          <select id="filter-done">
+            <option value="">All</option>
+            <option value="false">Not done</option>
+            <option value="true">Done</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <div id="list-error" class="banner banner-error" role="alert" hidden></div>
+    <div id="board" class="board"></div>
+  </main>
+
+  <dialog id="create-dialog" class="dialog" aria-labelledby="create-title">
+    <form id="task-form" novalidate>
+      <div class="dialog-head">
+        <h2 id="create-title">Create task</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Close">×</button>
+      </div>
+      <div class="dialog-body">
         <div class="form-grid">
           <label class="field field-wide">
             <span>Title</span>
-            <input type="text" name="title" placeholder="Short description of the problem" required>
+            <input type="text" name="title" placeholder="What do you need to do?" autocomplete="off">
           </label>
-
           <label class="field">
-            <span>Severity</span>
-            <select name="severity" required>
+            <span>Subject</span>
+            <input type="text" name="subject" placeholder="e.g. Calculus" autocomplete="off">
+          </label>
+          <label class="field">
+            <span>Deadline</span>
+            <input type="date" name="deadline">
+          </label>
+          <label class="field">
+            <span>Priority</span>
+            <select name="priority">
               <option value="low">Low</option>
               <option value="medium" selected>Medium</option>
               <option value="high">High</option>
-              <option value="critical">Critical</option>
             </select>
           </label>
-
-          <label class="field">
-            <span>Status</span>
-            <select name="status" required>
-              <option value="open" selected>Open</option>
-              <option value="in-progress">In progress</option>
-              <option value="resolved">Resolved</option>
-              <option value="closed">Closed</option>
-            </select>
-          </label>
-
-          <label class="field">
-            <span>Assignee</span>
-            <input type="text" name="assignee" placeholder="Full name" required>
-          </label>
-
           <label class="field">
             <span>Estimate (hours)</span>
-            <input type="number" name="estimateHours" min="0" step="0.5" placeholder="optional">
+            <input type="number" name="estimateHours" min="0" step="0.5" placeholder="Optional">
           </label>
-
           <label class="field field-wide">
-            <span>Tags (comma separated)</span>
-            <input type="text" name="tags" placeholder="e.g. frontend, auth">
+            <span>Labels (comma separated)</span>
+            <input type="text" name="tags" placeholder="exam, reading" autocomplete="off">
+          </label>
+          <label class="check field-wide">
+            <input type="checkbox" name="done">
+            <span>Already done</span>
           </label>
         </div>
-
-        <div id="form-error" class="message error" role="alert" hidden></div>
-        <div id="form-success" class="message success" role="status" hidden></div>
-
-        <button type="submit" class="btn">Add bug</button>
-      </form>
-    </section>
-
-    <section class="card">
-      <div class="list-header">
-        <h2>All bugs <span id="count" class="count"></span></h2>
-        <div class="filters">
-          <label>
-            <span>Status</span>
-            <select id="filter-status">
-              <option value="">All</option>
-              <option value="open">Open</option>
-              <option value="in-progress">In progress</option>
-              <option value="resolved">Resolved</option>
-              <option value="closed">Closed</option>
-            </select>
-          </label>
-          <label>
-            <span>Severity</span>
-            <select id="filter-severity">
-              <option value="">All</option>
-              <option value="low">Low</option>
-              <option value="medium">Medium</option>
-              <option value="high">High</option>
-              <option value="critical">Critical</option>
-            </select>
-          </label>
-        </div>
+        <div id="form-error" class="banner banner-error" role="alert" hidden></div>
       </div>
+      <div class="dialog-foot">
+        <button type="button" class="btn btn-subtle" data-close>Cancel</button>
+        <button type="submit" class="btn btn-primary">Create</button>
+      </div>
+    </form>
+  </dialog>
 
-      <div id="list-error" class="message error" role="alert" hidden></div>
-      <div id="bug-list" class="bug-list" aria-live="polite"></div>
-    </section>
-  </main>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
   <script src="/app.js"></script>
 </body>

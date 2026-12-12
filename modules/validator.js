@@ -1,12 +1,22 @@
-export const SEVERITIES = ['low', 'medium', 'high', 'critical'];
-export const STATUSES = ['open', 'in-progress', 'resolved', 'closed'];
-const DONE_STATUSES = ['resolved', 'closed'];
+export const PRIORITIES = ['low', 'medium', 'high'];
 
 function isNonEmptyString(value) {
   return typeof value === 'string' && value.trim().length > 0;
 }
 
-export function validateBug(body) {
+function isValidDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  const year = date.getUTCFullYear();
+  return (
+    !Number.isNaN(date.getTime()) &&
+    date.toISOString().slice(0, 10) === value &&
+    year >= 2000 &&
+    year <= 2100
+  );
+}
+
+export function validateTask(body) {
   const errors = [];
 
   if (body === null || typeof body !== 'object' || Array.isArray(body)) {
@@ -19,42 +29,26 @@ export function validateBug(body) {
     errors.push('"title" must be between 3 and 120 characters');
   }
 
-  if (!SEVERITIES.includes(body.severity)) {
-    errors.push(`"severity" is required and must be one of: ${SEVERITIES.join(', ')}`);
+  if (!isNonEmptyString(body.subject)) {
+    errors.push('"subject" is required and must be a non-empty string');
+  } else if (body.subject.trim().length < 2 || body.subject.trim().length > 50) {
+    errors.push('"subject" must be between 2 and 50 characters');
   }
 
-  if (!STATUSES.includes(body.status)) {
-    errors.push(`"status" is required and must be one of: ${STATUSES.join(', ')}`);
+  if (!isValidDate(body.deadline)) {
+    errors.push('"deadline" is required and must be a valid date in the format YYYY-MM-DD');
   }
 
-  if (!isNonEmptyString(body.assignee)) {
-    errors.push('"assignee" is required and must be a non-empty string');
-  } else if (body.assignee.trim().length < 2 || body.assignee.trim().length > 50) {
-    errors.push('"assignee" must be between 2 and 50 characters');
+  if (!PRIORITIES.includes(body.priority)) {
+    errors.push(`"priority" is required and must be one of: ${PRIORITIES.join(', ')}`);
   }
 
-  let createdAt = new Date().toISOString();
-  if (body.createdAt !== undefined) {
-    const parsed = typeof body.createdAt === 'string' ? new Date(body.createdAt) : null;
-    if (!parsed || Number.isNaN(parsed.getTime())) {
-      errors.push('"createdAt" must be a valid date string (e.g. 2026-12-01T10:00:00Z)');
-    } else if (parsed.getTime() > Date.now()) {
-      errors.push('"createdAt" cannot be in the future');
+  let done = false;
+  if (body.done !== undefined) {
+    if (typeof body.done !== 'boolean') {
+      errors.push('"done" must be a boolean (true or false)');
     } else {
-      createdAt = parsed.toISOString();
-    }
-  }
-
-  let resolved = DONE_STATUSES.includes(body.status);
-  if (body.resolved !== undefined) {
-    if (typeof body.resolved !== 'boolean') {
-      errors.push('"resolved" must be a boolean (true or false)');
-    } else if (STATUSES.includes(body.status) && body.resolved !== DONE_STATUSES.includes(body.status)) {
-      errors.push(
-        `"resolved" must be ${!body.resolved} when status is "${body.status}"`
-      );
-    } else {
-      resolved = body.resolved;
+      done = body.done;
     }
   }
 
@@ -87,11 +81,10 @@ export function validateBug(body) {
   return {
     value: {
       title: body.title.trim(),
-      severity: body.severity,
-      status: body.status,
-      assignee: body.assignee.trim(),
-      createdAt,
-      resolved,
+      subject: body.subject.trim(),
+      deadline: body.deadline,
+      priority: body.priority,
+      done,
       tags,
       estimateHours,
     },
